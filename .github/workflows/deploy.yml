@@ -289,33 +289,47 @@ jobs:
       # Copia o docker-compose.prod.yml para o servidor a cada deploy.
       # Garante que o servidor sempre tem a versão mais recente do arquivo,
       # incluindo mudanças de variáveis de ambiente, healthchecks, redes, etc.
-      - name: Copiar docker-compose.prod.yml para o servidor
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ env.DEPLOY_HOST }}
-          username: ${{ env.DEPLOY_USER }}
-          key: ${{ secrets.SSH_DEPLOY_KEY }}
-          source: docker/docker-compose.prod.yml
-          target: ${{ env.DEPLOY_DIR }}/
+      - name: Preparar chave SSH
+        env:
+          SSH_DEPLOY_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          if [ -z "${SSH_DEPLOY_KEY:-}" ]; then
+            echo "ERRO: secret SSH_DEPLOY_KEY nao esta definido."
+            exit 1
+          fi
+          printf '%s\n' "$SSH_DEPLOY_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
-      # Script de deploy executado no servidor via SSH.
-      # envs: passa variáveis de ambiente do Actions para o script remoto.
-      # script_stop: true → para imediatamente se qualquer comando falhar (set -e).
+      - name: Criar diretório remoto de deploy
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "mkdir -p '$DEPLOY_DIR/docker'"
+
+      - name: Copiar docker-compose.prod.yml para o servidor
+        run: |
+          scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            docker/docker-compose.prod.yml \
+            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/docker/docker-compose.prod.yml"
+
+      # Script de deploy executado no servidor via SSH nativo.
+      # O heredoc envia o script remoto sem depender de actions de terceiros.
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
           IMAGE_FULL: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
           DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
           APP_HOST_PORT: ${{ env.APP_HOST_PORT }}
-        with:
-          host: ${{ env.DEPLOY_HOST }}
-          username: ${{ env.DEPLOY_USER }}
-          key: ${{ secrets.SSH_DEPLOY_KEY }}
-          envs: GHCR_TOKEN,GHCR_USER,IMAGE_FULL,DEPLOY_DIR,APP_HOST_PORT
-          script_stop: true
-          script: |
+        run: |
+          remote_env=$(printf "GHCR_TOKEN=%q GHCR_USER=%q IMAGE_FULL=%q DEPLOY_DIR=%q APP_HOST_PORT=%q" \
+            "$GHCR_TOKEN" "$GHCR_USER" "$IMAGE_FULL" "$DEPLOY_DIR" "$APP_HOST_PORT")
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "$remote_env bash -s" << 'EOF'
             set -euo pipefail
 
             DEPLOY_DIR="${DEPLOY_DIR:-/home/deploy-eq12/eq12}"
@@ -406,3 +420,4 @@ jobs:
             echo "======================================================"
             echo " Deploy concluído com sucesso: $(date)"
             echo "======================================================"
+          EOF
