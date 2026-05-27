@@ -241,7 +241,7 @@ O projeto inclui um pipeline de CI/CD em `.github/workflows/deploy.yml` que:
 - executa análise de segurança (SAST) no código e nas dependências
 - constrói a imagem Docker de produção e faz o deploy no servidor da disciplina
 
-Para ativar o deploy, você precisa configurar **dois secrets** e uma **variável** no seu repositório GitHub.
+Para ativar o deploy, você precisa configurar o secret `SSH_DEPLOY_KEY` no GitHub e o arquivo `.env` no servidor. O secret `NVD_API_KEY` é opcional, mas recomendado para acelerar a análise de vulnerabilidades.
 
 ---
 
@@ -296,11 +296,32 @@ Sem a chave, o download do banco de dados NVD é muito lento (pode levar 20+ min
 
 ---
 
-### Variável — Nome da imagem Docker (`APP_IMAGE`)
+### Configuração de produção da equipe eq12
 
 O pipeline publica a imagem Docker no GitHub Container Registry (GHCR) com o nome do seu repositório. Você não precisa configurar isso manualmente — o workflow usa `${{ github.repository }}` para montar o nome automaticamente.
 
 Mas o arquivo `.env` no servidor precisa saber qual imagem usar. O script de deploy atualiza isso automaticamente na primeira execução.
+
+No servidor, o deploy usa o usuário `deploy-eq12` e o diretório `/home/deploy-eq12/eq12`.
+O arquivo `/home/deploy-eq12/eq12/.env` deve conter as credenciais reais do PostgreSQL fornecidas pelo professor:
+
+```env
+SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/eq12
+SPRING_DATASOURCE_USERNAME=eq12
+SPRING_DATASOURCE_PASSWORD=<senha-enviada-pelo-professor>
+SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+```
+
+O `docker-compose.prod.yml` sobe apenas a aplicação e expõe a porta esperada pela disciplina:
+
+```yaml
+ports:
+  - "127.0.0.1:8112:8080"
+```
+
+Após o primeiro push, torne o pacote no GHCR público manualmente, conforme o tutorial da disciplina.
+
+> A chave SSH privada deve ficar apenas no secret `SSH_DEPLOY_KEY`; não salve essa chave em arquivos do projeto.
 
 ---
 
@@ -311,7 +332,7 @@ Após configurar os secrets e fazer um `push` na branch `main`:
 1. No GitHub, clique na aba **Actions**
 2. Você verá o workflow **"Build & Deploy"** em execução
 3. Ele tem 3 etapas: **Testes e SAST → Build e push → Deploy em produção**
-4. Se tudo der certo, a aplicação estará disponível em `https://dsc.rodrigor.com`
+4. Se tudo der certo, a aplicação estará disponível em `https://eq12.dsc.rodrigor.com`
 
 Se alguma etapa falhar, clique nela para ver os logs detalhados.
 

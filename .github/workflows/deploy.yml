@@ -17,29 +17,25 @@
 #   scan não encontrar vulnerabilidades HIGH/CRITICAL com correção disponível.
 #
 # Etapa 3 — Deploy no servidor:
-#   Via SSH, baixa a nova imagem e reinicia apenas o container da aplicação
-#   (o banco de dados permanece em execução). Verifica a saúde da aplicação
-#   após o deploy.
+#   Via SSH, baixa a nova imagem e reinicia o container da aplicação.
+#   O PostgreSQL de produção é fornecido pela disciplina e acessado pelo
+#   hostname postgres. Verifica a saúde da aplicação após o deploy.
 #
 # -----------------------------------------------------------------------------
 # SECRETS necessários (configure em Settings → Secrets and variables → Actions):
 #
-#   SSH_DEPLOY_KEY  → chave SSH privada do usuário "ghactions" no servidor
-#                     (gerada com: ssh-keygen -t ed25519 -C "ghactions-deploy")
-#                     Adicione a chave PÚBLICA em ~/.ssh/authorized_keys no servidor.
+#   SSH_DEPLOY_KEY  → chave SSH privada do usuário "deploy-eq12" no servidor
+#                     (a chave deve ficar somente no GitHub Secrets).
 #
 #   NVD_API_KEY     → (opcional, mas recomendado) chave da API do NVD para
 #                     acelerar o download do banco de CVEs do OWASP Dependency Check.
 #                     Gratuita em: https://nvd.nist.gov/developers/request-an-api-key
 #
 # CONFIGURAÇÃO no servidor (fazer uma vez):
-#   1. Criar usuário: sudo adduser ghactions && sudo usermod -aG docker ghactions
-#   2. Criar diretório: mkdir -p /home/ghactions/mercado/docker
-#   3. Criar o arquivo .env: cp .env.example /home/ghactions/mercado/.env
-#      e preencher DATABASE_USERNAME e DATABASE_PASSWORD com valores reais.
-#   4. Subir o banco na primeira vez:
-#      cd /home/ghactions/mercado
-#      docker compose -f docker/docker-compose.prod.yml up -d postgres
+#   1. Criar diretório: mkdir -p /home/deploy-eq12/eq12/docker
+#   2. Criar o arquivo .env: cp .env.example /home/deploy-eq12/eq12/.env
+#      e preencher SPRING_DATASOURCE_PASSWORD com a senha enviada pelo professor.
+#   3. Tornar o pacote GHCR público após o primeiro push, conforme tutorial.
 # =============================================================================
 
 name: Build & Deploy
@@ -52,7 +48,11 @@ on:
 # Variáveis de ambiente globais (disponíveis em todos os jobs)
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}   # ex.: usuario/mercado → ghcr.io/usuario/mercado
+  IMAGE_NAME: ${{ github.repository }}   # ex.: usuario/projeto-eq12 → ghcr.io/usuario/projeto-eq12
+  DEPLOY_HOST: dsc.rodrigor.com
+  DEPLOY_USER: deploy-eq12
+  DEPLOY_DIR: /home/deploy-eq12/eq12
+  APP_HOST_PORT: '8112'
 
 jobs:
 
@@ -228,7 +228,7 @@ jobs:
           context: .
           file: docker/Dockerfile
           load: true
-          tags: mercado:scan
+          tags: eq12-app:scan
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -238,7 +238,7 @@ jobs:
       - name: Trivy — scan de vulnerabilidades na imagem Docker
         uses: aquasecurity/trivy-action@0.28.0
         with:
-          image-ref: mercado:scan
+          image-ref: eq12-app:scan
           format: table
           severity: HIGH,CRITICAL
           exit-code: '1'
@@ -260,11 +260,11 @@ jobs:
   # ============================================================================
   # JOB 3 — Deploy no servidor via SSH
   #
-  # Executa no servidor dsc.rodrigor.com com o usuário "ghactions".
+  # Executa no servidor dsc.rodrigor.com com o usuário "deploy-eq12".
   # O que acontece:
   #   1. Copia o docker-compose.prod.yml atualizado para o servidor
   #   2. Autentica no GHCR e baixa a nova imagem
-  #   3. Reinicia APENAS o container da aplicação (banco permanece intacto)
+  #   3. Reinicia o container da aplicação
   #   4. Verifica a saúde da aplicação com retry
   #   5. Remove imagens Docker antigas para economizar espaço
   #
@@ -278,6 +278,10 @@ jobs:
     needs: build-and-push    # Só executa se a imagem foi publicada com sucesso
     environment: production
 
+    permissions:
+      contents: read
+      packages: read
+
     steps:
       - name: Checkout do código
         uses: actions/checkout@v4
@@ -288,11 +292,11 @@ jobs:
       - name: Copiar docker-compose.prod.yml para o servidor
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: dsc.rodrigor.com
-          username: ghactions
+          host: ${{ env.DEPLOY_HOST }}
+          username: ${{ env.DEPLOY_USER }}
           key: ${{ secrets.SSH_DEPLOY_KEY }}
           source: docker/docker-compose.prod.yml
-          target: /home/ghactions/mercado/
+          target: ${{ env.DEPLOY_DIR }}/
 
       # Script de deploy executado no servidor via SSH.
       # envs: passa variáveis de ambiente do Actions para o script remoto.
@@ -303,16 +307,19 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
           IMAGE_FULL: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
+          APP_HOST_PORT: ${{ env.APP_HOST_PORT }}
         with:
-          host: dsc.rodrigor.com
-          username: ghactions
+          host: ${{ env.DEPLOY_HOST }}
+          username: ${{ env.DEPLOY_USER }}
           key: ${{ secrets.SSH_DEPLOY_KEY }}
-          envs: GHCR_TOKEN,GHCR_USER,IMAGE_FULL
+          envs: GHCR_TOKEN,GHCR_USER,IMAGE_FULL,DEPLOY_DIR,APP_HOST_PORT
           script_stop: true
           script: |
             set -euo pipefail
 
-            DEPLOY_DIR="/home/ghactions/mercado"
+            DEPLOY_DIR="${DEPLOY_DIR:-/home/deploy-eq12/eq12}"
+            APP_HOST_PORT="${APP_HOST_PORT:-8112}"
             COMPOSE_FILE="$DEPLOY_DIR/docker/docker-compose.prod.yml"
 
             echo "======================================================"
@@ -330,24 +337,42 @@ jobs:
             docker pull "$IMAGE_FULL"
             echo "✓ Imagem baixada: $IMAGE_FULL"
 
-            # ── 3. Atualizar a referência da imagem no .env ────────────────
-            # O docker-compose.prod.yml usa ${APP_IMAGE} — mantemos o .env atualizado
-            # para facilitar operações manuais futuras no servidor.
+            # ── 3. Atualizar a referência da imagem e variáveis Spring no .env ──
+            # O docker-compose.prod.yml usa APP_IMAGE e SPRING_DATASOURCE_*.
+            mkdir -p "$DEPLOY_DIR/docker"
             cd "$DEPLOY_DIR"
+            touch .env
             if grep -q "^APP_IMAGE=" .env 2>/dev/null; then
               sed -i "s|^APP_IMAGE=.*|APP_IMAGE=$IMAGE_FULL|" .env
             else
               echo "APP_IMAGE=$IMAGE_FULL" >> .env
             fi
-            echo "✓ .env atualizado com APP_IMAGE=$IMAGE_FULL"
+            if grep -q "^SPRING_DATASOURCE_URL=" .env 2>/dev/null; then
+              sed -i "s|^SPRING_DATASOURCE_URL=.*|SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/eq12|" .env
+            else
+              echo "SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/eq12" >> .env
+            fi
+            if grep -q "^SPRING_DATASOURCE_USERNAME=" .env 2>/dev/null; then
+              sed -i "s|^SPRING_DATASOURCE_USERNAME=.*|SPRING_DATASOURCE_USERNAME=eq12|" .env
+            else
+              echo "SPRING_DATASOURCE_USERNAME=eq12" >> .env
+            fi
+            if grep -q "^SPRING_DATASOURCE_DRIVER_CLASS_NAME=" .env 2>/dev/null; then
+              sed -i "s|^SPRING_DATASOURCE_DRIVER_CLASS_NAME=.*|SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver|" .env
+            else
+              echo "SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver" >> .env
+            fi
+            if ! grep -Eq "^SPRING_DATASOURCE_PASSWORD=.+" .env; then
+              echo "ERRO: configure SPRING_DATASOURCE_PASSWORD em $DEPLOY_DIR/.env com a senha enviada pelo professor."
+              exit 1
+            fi
+            echo "✓ .env atualizado com APP_IMAGE e variáveis SPRING_DATASOURCE_*"
 
-            # ── 4. Reiniciar APENAS o container da aplicação ──────────────
-            # --no-deps:         NÃO reinicia o postgres (banco seguro, dados preservados)
+            # ── 4. Reiniciar o container da aplicação ─────────────────────
             # --force-recreate:  garante que o container seja recriado com a nova imagem
             #                    (sem --force-recreate, o Compose pode reutilizar o container antigo)
             echo "Reiniciando container da aplicação..."
             docker compose -f "$COMPOSE_FILE" up -d \
-              --no-deps \
               --force-recreate \
               app
             echo "✓ Container reiniciado"
@@ -356,16 +381,17 @@ jobs:
             # O Spring Boot leva ~15-30s para inicializar.
             # Tentamos até 18 vezes (a cada 5s = 90s máximo).
             # O endpoint /actuator/health retorna 200 quando a aplicação está pronta.
+            # No servidor, a aplicação fica exposta em 127.0.0.1:8112.
             echo "Aguardando a aplicação ficar saudável (máx. 90s)..."
             for i in $(seq 1 18); do
-              if curl -sf http://localhost:8080/actuator/health > /dev/null 2>&1; then
+              if curl -sf "http://127.0.0.1:${APP_HOST_PORT}/actuator/health" > /dev/null 2>&1; then
                 echo "✓ Aplicação saudável! ($(( i * 5 ))s)"
                 break
               fi
               if [ "$i" -eq 18 ]; then
                 echo "✗ ERRO: aplicação não ficou saudável após 90 segundos"
                 echo "--- Últimas 80 linhas do log da aplicação ---"
-                docker logs mercado-app-prod --tail 80
+                docker logs eq12-app-prod --tail 80
                 exit 1
               fi
               echo "  aguardando... ($i/18, $(( i * 5 ))s)"
