@@ -290,17 +290,19 @@ jobs:
       # Garante que o servidor sempre tem a versão mais recente do arquivo,
       # incluindo mudanças de variáveis de ambiente, healthchecks, redes, etc.
       - name: Preparar chave SSH
-        env:
-          SSH_DEPLOY_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
         run: |
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          if [ -z "${SSH_DEPLOY_KEY:-}" ]; then
-            echo "ERRO: secret SSH_DEPLOY_KEY nao esta definido."
-            exit 1
-          fi
-          printf '%s\n' "$SSH_DEPLOY_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          cat > ~/.ssh/deploy_key <<'EOF'
+          ${{ secrets.SSH_DEPLOY_KEY }}
+          EOF
+          sed -i 's/\r$//' ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+
+          test -s ~/.ssh/deploy_key || { echo "::error::SSH_DEPLOY_KEY esta vazio ou indisponivel"; exit 1; }
+          ssh-keygen -y -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub
+          ssh-keygen -lf ~/.ssh/deploy_key.pub
+
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
       - name: Criar diretório remoto de deploy
