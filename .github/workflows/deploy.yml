@@ -48,7 +48,7 @@ on:
 # Variáveis de ambiente globais (disponíveis em todos os jobs)
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}   # ex.: usuario/projeto-eq12 → ghcr.io/usuario/projeto-eq12
+  IMAGE_NAME: des-sist-corp-ufpb/eq12
   DEPLOY_HOST: dsc.rodrigor.com
   DEPLOY_USER: deploy-eq12
   DEPLOY_DIR: /home/deploy-eq12/eq12
@@ -171,7 +171,8 @@ jobs:
   # JOB 2 — Build da imagem Docker de produção, scan Trivy e push para GHCR
   #
   # O GHCR (GitHub Container Registry) hospeda as imagens Docker de forma
-  # integrada ao repositório. A imagem fica em: ghcr.io/USUARIO/REPOSITORIO:TAG
+  # integrada à organização da disciplina. A imagem fica em:
+  # ghcr.io/des-sist-corp-ufpb/eq12:TAG
   #
   # Sequência:
   #   1. Build da imagem localmente (sem push) usando o Dockerfile multi-stage

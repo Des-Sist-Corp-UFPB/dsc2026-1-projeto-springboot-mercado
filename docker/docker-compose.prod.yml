@@ -9,7 +9,7 @@
 #
 # Configuracao esperada em /home/deploy-eq12/eq12/.env:
 #
-#   APP_IMAGE=ghcr.io/usuario/projeto-eq12:latest
+#   APP_IMAGE=ghcr.io/des-sist-corp-ufpb/eq12:latest
 #   SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/eq12
 #   SPRING_DATASOURCE_USERNAME=eq12
 #   SPRING_DATASOURCE_PASSWORD=<senha-enviada-pelo-professor>
