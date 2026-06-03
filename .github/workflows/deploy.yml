@@ -16,6 +16,7 @@ jobs:
 
     env:
       IMAGE: ghcr.io/des-sist-corp-ufpb/eq12:latest
+      SERVER_IMAGE: ghcr.io/des-sist-corp-ufpb/projeto-eq12:latest
 
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +34,9 @@ jobs:
           context: .
           file: docker/Dockerfile
           push: true
-          tags: ${{ env.IMAGE }}
+          tags: |
+            ${{ env.IMAGE }}
+            ${{ env.SERVER_IMAGE }}
 
       - name: Preparar chave SSH
         run: |
