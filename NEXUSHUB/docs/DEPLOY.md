@@ -1,0 +1,21 @@
+# Deploy
+
+O deploy do backend usa uma imagem Docker publicada no GitHub Container Registry e executada no servidor da disciplina. As informacoes do ambiente devem ficar em secrets do GitHub Actions, nunca versionadas no repositorio.
+
+## Secrets do GitHub Actions
+
+Configure os secrets em `Settings -> Secrets and variables -> Actions -> New repository secret`:
+
+- `SSH_USERNAME`: usuario SSH do servidor.
+- `SSH_DEPLOY_KEY`: chave privada SSH liberada para deploy.
+- `DEPLOY_HOST`: host SSH do servidor.
+- `APP_PORT`: porta local publicada no servidor.
+- `SPRING_DATASOURCE_URL`: URL JDBC do PostgreSQL.
+- `SPRING_DATASOURCE_USERNAME`: usuario do PostgreSQL.
+- `DB_PASSWORD`: senha do usuario do banco PostgreSQL.
+
+O workflow `.github/workflows/deploy.yml` cria/atualiza o `.env` no servidor durante o deploy usando esses secrets.
+
+## Imagem no GHCR
+
+O workflow faz login no GitHub Container Registry no servidor antes de executar `docker compose pull`, usando o token automatico do GitHub Actions. Por isso, o pacote nao precisa estar publico.
