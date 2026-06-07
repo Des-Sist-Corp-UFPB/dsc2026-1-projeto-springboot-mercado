@@ -1,343 +1,167 @@
-# Sistema Mercado — Projeto Base DSC/UFPB
+# RadarTech PB - Sistema de Vagas de TI
 
-Projeto base (boilerplate) para a disciplina **Desenvolvimento de Sistemas Corporativos**.
+Projeto desenvolvido para a disciplina de Desenvolvimento de Sistemas Corporativos da UFPB. O RadarTech PB e um portal para curadoria, busca e gerenciamento de vagas de tecnologia, com foco em estudantes, estagiarios e profissionais junior.
 
-**Professor**: Rodrigo Rebouças | **UFPB — Campus IV**
+## Visao geral
 
----
+O sistema permite que visitantes consultem vagas reais de TI, filtrem oportunidades por modelo de trabalho e abram o link publico da vaga original. Tambem existe uma area administrativa para moderacao das vagas, acompanhamento das candidaturas internas e visualizacao de indicadores do portal.
+
+As vagas remotas podem ser de qualquer lugar do Brasil. Vagas hibridas e presenciais sao focadas apenas na Paraiba.
 
 ## Tecnologias
 
 | Camada | Tecnologia |
-|--------|-----------|
-| Backend | Java 21 + Spring Boot 3.4.5 |
-| Templates | Thymeleaf + HTMX 2.0 |
-| Frontend | Bootstrap 5.3 |
-| Banco | PostgreSQL 16 |
-| Migrações | Flyway 11 |
-| Segurança | Spring Security 6 |
-| Build | Maven 3.9 |
-| CI/CD | GitHub Actions |
+| --- | --- |
+| Backend | Java 21 + Spring Boot 3.5 |
+| Web | Spring MVC + Thymeleaf |
+| Seguranca | Spring Security |
+| Banco de dados | PostgreSQL |
+| Migracoes | Flyway |
+| Build | Maven |
+| Infraestrutura | Docker + Docker Compose |
+| CI/CD | GitHub Actions + GHCR |
 
----
+## Funcionalidades
 
-## Guia de Instalação para Alunos
+- Pagina inicial com destaques do portal.
+- Listagem publica de vagas.
+- Filtro por termo de busca e modelo de trabalho.
+- Pagina de detalhes da vaga.
+- Link externo para candidatura em plataformas como Gupy, LinkedIn e Indeed.
+- Formulario publico de candidatura.
+- Pagina publica para divulgar novas vagas.
+- Login administrativo.
+- Painel administrativo com indicadores.
+- Moderacao e gerenciamento de vagas.
+- Visualizacao de candidaturas recebidas.
+- Health check publico em `GET /ping`.
 
-### Passo 1 — Instale o Java 21
+## Requisitos
 
-O projeto requer Java 21. Recomendamos o **Eclipse Temurin** (distribuição gratuita da Adoptium).
+- Java 21
+- Maven
+- Docker Desktop ou Docker Engine
+- PostgreSQL via Docker Compose
 
-**Windows / macOS / Linux:**
-1. Acesse https://adoptium.net/temurin/releases/?version=21
-2. Baixe o instalador para seu sistema operacional
-3. Execute o instalador e siga as instruções
+## Como rodar localmente
 
-**Verificar se está correto:**
-```bash
-java -version
-# Esperado: openjdk version "21.x.x" ...
-```
-
-> **Dica para Windows:** durante a instalação, marque a opção *"Add to PATH"* e *"Set JAVA_HOME"*.
-
----
-
-### Passo 2 — Instale o Maven
-
-O Maven é a ferramenta de build do projeto.
-
-**macOS (com Homebrew):**
-```bash
-brew install maven
-```
-
-**Windows:**
-1. Acesse https://maven.apache.org/download.cgi
-2. Baixe o arquivo `apache-maven-3.x.x-bin.zip`
-3. Extraia para uma pasta (ex.: `C:\maven`)
-4. Adicione `C:\maven\bin` à variável de ambiente `PATH`
-
-**Linux (Ubuntu/Debian):**
-```bash
-sudo apt install maven
-```
-
-**Verificar:**
-```bash
-mvn -version
-# Esperado: Apache Maven 3.x.x
-```
-
----
-
-### Passo 3 — Instale o Docker Desktop
-
-O Docker sobe o banco de dados PostgreSQL sem precisar instalar nada manualmente.
-
-1. Acesse https://www.docker.com/products/docker-desktop/
-2. Baixe e instale o Docker Desktop para seu sistema
-3. Abra o Docker Desktop e aguarde ele inicializar (ícone na barra de tarefas)
-
-**Verificar:**
-```bash
-docker -v
-# Esperado: Docker version 27.x.x ...
-```
-
-> **Importante:** o Docker Desktop deve estar **em execução** sempre que você for rodar o projeto.
-
----
-
-### Passo 4 — Clone o repositório
+Antes de iniciar a aplicacao, suba o PostgreSQL:
 
 ```bash
-git clone <URL-DO-REPOSITÓRIO>
-cd base_projeto
+docker compose -f docker/docker-compose.dev.yml up -d
 ```
 
-> Substitua `<URL-DO-REPOSITÓRIO>` pela URL fornecida pelo professor.
-
----
-
-### Passo 5 — Execute o projeto
-
-Você tem duas opções. **Recomendamos a Opção A para a primeira execução.**
-
-#### Opção A: Tudo com Docker (mais simples)
-
-Um único comando sobe o banco, a aplicação e o Adminer (interface web do banco):
+Depois rode a aplicacao Spring Boot:
 
 ```bash
-docker compose -f docker/docker-compose.dev.yml up --build
-```
-
-Aguarde as mensagens de inicialização. Quando aparecer algo como:
-```
-Started MercadoApplication in X.XXX seconds
-```
-...a aplicação está pronta.
-
-#### Opção B: Banco no Docker + aplicação local (recomendado para desenvolvimento)
-
-Esta opção permite editar o código e ver as mudanças mais rápido:
-
-```bash
-# Terminal 1 — sobe o banco de dados
-docker compose -f docker/docker-compose.dev.yml up postgres adminer
-
-# Terminal 2 — roda a aplicação (em outro terminal, na mesma pasta)
 mvn spring-boot:run
 ```
 
----
+A aplicacao ficara disponivel em:
 
-### Passo 6 — Acesse no browser
-
-| O que | Endereço |
-|-------|----------|
-| Aplicação | http://localhost:8080 |
-| Login | usuário: `admin` / senha: `admin123` |
-| Adminer (banco) | http://localhost:8888 |
-| Health check | http://localhost:8080/actuator/health |
-
----
-
-### Parando o projeto
-
-```bash
-# Parar a aplicação: Ctrl+C no terminal onde está rodando
-
-# Parar os containers Docker:
-docker compose -f docker/docker-compose.dev.yml down
+```text
+http://localhost:8080
 ```
 
----
+## Acesso administrativo local
 
-## Solução de Problemas Comuns
-
-### "Port 8080 already in use"
-Outra aplicação está usando a porta 8080. Para liberar:
-```bash
-# macOS / Linux
-lsof -ti:8080 | xargs kill
-
-# Windows (PowerShell)
-netstat -ano | findstr :8080
-# Anote o PID da última coluna e execute:
-taskkill /PID <número-do-pid> /F
+```text
+Usuario: admin
+Senha: admin123
 ```
 
-### "Cannot connect to the Docker daemon"
-O Docker Desktop não está em execução. Abra o aplicativo Docker Desktop e aguarde inicializar.
+## Banco de dados local
 
-### "Connection refused" ao banco de dados
-O container do PostgreSQL ainda não subiu. Aguarde alguns segundos e tente novamente. Você pode verificar com:
-```bash
-docker compose -f docker/docker-compose.dev.yml ps
-# O container "mercado-postgres-dev" deve estar com status "healthy"
-```
+O ambiente de desenvolvimento usa PostgreSQL no Docker.
 
-### Erro de compilação Java
-Verifique se o Java 21 está sendo usado pelo Maven:
-```bash
-mvn -version
-# A linha "Java version:" deve mostrar 21.x.x
-```
-Se mostrar outra versão, configure a variável `JAVA_HOME` apontando para o Java 21.
+| Configuracao | Valor |
+| --- | --- |
+| Host | `localhost` |
+| Porta | `5432` |
+| Banco | `jobhub_dev` |
+| Usuario | `jobhub` |
+| Senha | `jobhub123` |
 
-### Flyway: "Found non-empty schema(s) with no schema history table"
-O banco existe mas foi criado sem as migrations. Apague os dados e recomece:
-```bash
-docker compose -f docker/docker-compose.dev.yml down -v
-docker compose -f docker/docker-compose.dev.yml up postgres
-```
-
----
+As tabelas sao criadas automaticamente pelas migrations Flyway em `src/main/resources/db/migration`.
 
 ## Testes
 
+Para executar os testes:
+
 ```bash
-# Rodar todos os testes (requer Docker em execução — usa Testcontainers)
 mvn test
-
-# Rodar com relatório de cobertura (JaCoCo)
-mvn verify
-# Relatório: abra o arquivo target/site/jacoco/index.html no browser
 ```
 
----
+## Estrutura do projeto
 
-## Análise de Segurança (SAST)
-
-```bash
-# SpotBugs + FindSecBugs + OWASP Dependency Check
-mvn verify -Psecurity
-
-# Trivy: scan de vulnerabilidades no filesystem
-docker compose -f docker/docker-compose.dev.yml --profile scan up trivy
-
-# Verificar dependências desatualizadas
-mvn versions:display-dependency-updates -Pversions
+```text
+.
+|-- .github/workflows/        # Workflow de deploy
+|-- docker/                   # Dockerfile e arquivos Docker Compose
+|-- src/main/java/br/ufpb/dsc/jobhub/
+|   |-- config/               # Configuracoes da aplicacao
+|   |-- controller/           # Controllers HTTP
+|   |-- domain/               # Entidades JPA
+|   |-- dto/                  # Objetos de transferencia/formularios
+|   |-- repository/           # Repositorios Spring Data JPA
+|   `-- service/              # Regras de negocio
+|-- src/main/resources/
+|   |-- db/migration/         # Migrations Flyway
+|   |-- static/               # Arquivos estaticos
+|   `-- templates/            # Paginas Thymeleaf
+|-- src/test/                 # Testes automatizados
+`-- pom.xml                   # Configuracao Maven
 ```
 
-Veja `docs/SECURITY.md` para detalhes.
+## Variaveis de ambiente
 
----
+O projeto inclui um arquivo `.env.example` com valores de exemplo. Nao faca commit de arquivos `.env` reais com senhas ou tokens.
 
-## Configurando o Deploy Automático (GitHub Actions)
+## Deploy
 
-O projeto inclui um pipeline de CI/CD em `.github/workflows/deploy.yml` que:
-- roda os testes automaticamente a cada `push` na branch `main`
-- executa análise de segurança (SAST) no código e nas dependências
-- constrói a imagem Docker de produção e faz o deploy no servidor da disciplina
+O workflow em `.github/workflows/deploy.yml` executa o pipeline de producao:
 
-Para ativar o deploy, você precisa configurar **dois secrets** e uma **variável** no seu repositório GitHub.
+1. roda os testes com Java 21 e Maven;
+2. constrói a imagem Docker com `docker/Dockerfile`;
+3. publica a imagem no GitHub Container Registry (GHCR);
+4. aciona o deploy no servidor `dsc.rodrigor.com` usando o secret `SSH_DEPLOY_KEY`.
 
----
+O deploy usa o usuario SSH da equipe `eq13` e publica a aplicacao na porta `8113`.
 
-### Secret 1 — Chave SSH de deploy (`SSH_DEPLOY_KEY`)
+### Secrets no GitHub
 
-O servidor da disciplina (`dsc.rodrigor.com`) já está preparado para receber deploys.
-A chave SSH que autoriza o acesso está disponível na página da disciplina:
+Configure em `Settings -> Secrets and variables -> Actions`:
 
-**Acesse: https://gd.dsc.rodrigor.com** e copie a chave SSH privada disponibilizada pelo professor.
+| Secret | Valor |
+| --- | --- |
+| `SSH_USERNAME` | `eq13` |
+| `SSH_DEPLOY_KEY` | chave privada SSH fornecida pela disciplina |
 
-Depois, adicione no seu repositório:
+### Variaveis no servidor
 
-1. No GitHub, acesse seu repositório → **Settings**
-2. No menu lateral: **Secrets and variables → Actions**
-3. Clique em **New repository secret**
-4. Nome: `SSH_DEPLOY_KEY`
-5. Valor: cole a chave privada copiada do portal (o texto completo, incluindo as linhas `-----BEGIN...` e `-----END...`)
-6. Clique em **Add secret**
+Configure as variaveis reais no `.env` do servidor ou pelo painel da disciplina. Nao versione senhas reais no GitHub.
 
----
+```env
+APP_IMAGE=ghcr.io/des-sist-corp-ufpb/projeto-eq13:latest
+SERVER_PORT=8113
 
-### Secret 2 — Chave da API do NVD (`NVD_API_KEY`)
+SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/eq13
+SPRING_DATASOURCE_USERNAME=eq13
+SPRING_DATASOURCE_PASSWORD=<senha-real-do-banco>
+SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5
 
-#### O que é o NVD?
+AWS_S3_ENDPOINT=http://minio:9000
+AWS_S3_PUBLIC_ENDPOINT=https://s3.dsc.rodrigor.com
+AWS_S3_REGION=us-east-1
+AWS_S3_BUCKET=eq13
+AWS_S3_ACCESS_KEY=eq13
+AWS_S3_SECRET_KEY=<secret-real-do-minio>
 
-**NVD** significa *National Vulnerability Database* — é o banco de dados oficial do governo americano (NIST) que cataloga todas as vulnerabilidades de segurança conhecidas em softwares. Cada vulnerabilidade recebe um identificador chamado **CVE** (ex.: CVE-2024-12345) e uma nota de gravidade chamada **CVSS** (de 0 a 10).
-
-O **OWASP Dependency Check** (uma das ferramentas de segurança do projeto) consulta esse banco para verificar se as bibliotecas que o seu projeto usa possuem vulnerabilidades conhecidas.
-
-#### Por que preciso de uma chave?
-
-Sem a chave, o download do banco de dados NVD é muito lento (pode levar 20+ minutos no CI/CD, ou até falhar por timeout). Com a chave gratuita, o download é feito via API e leva menos de 2 minutos.
-
-#### Como obter (gratuito, leva ~1 minuto)
-
-1. Acesse https://nvd.nist.gov/developers/request-an-api-key
-2. Preencha seu e-mail institucional (use o e-mail da UFPB se possível)
-3. Marque a caixa de uso não-comercial
-4. Clique em **Submit**
-5. Acesse seu e-mail — você receberá a chave em segundos
-
-#### Adicionando ao repositório
-
-1. No GitHub: **Settings → Secrets and variables → Actions**
-2. Clique em **New repository secret**
-3. Nome: `NVD_API_KEY`
-4. Valor: cole a chave recebida por e-mail
-5. Clique em **Add secret**
-
-> **Sem a chave ainda?** O pipeline funciona mesmo sem ela, mas o OWASP Dependency Check
-> pode demorar muito ou falhar por timeout. Configure assim que possível.
-
----
-
-### Variável — Nome da imagem Docker (`APP_IMAGE`)
-
-O pipeline publica a imagem Docker no GitHub Container Registry (GHCR) com o nome do seu repositório. Você não precisa configurar isso manualmente — o workflow usa `${{ github.repository }}` para montar o nome automaticamente.
-
-Mas o arquivo `.env` no servidor precisa saber qual imagem usar. O script de deploy atualiza isso automaticamente na primeira execução.
-
----
-
-### Verificando se o deploy funcionou
-
-Após configurar os secrets e fazer um `push` na branch `main`:
-
-1. No GitHub, clique na aba **Actions**
-2. Você verá o workflow **"Build & Deploy"** em execução
-3. Ele tem 3 etapas: **Testes e SAST → Build e push → Deploy em produção**
-4. Se tudo der certo, a aplicação estará disponível em `https://dsc.rodrigor.com`
-
-Se alguma etapa falhar, clique nela para ver os logs detalhados.
-
----
-
-## Estrutura do Projeto
-
-```
-base_projeto/
-├── .github/workflows/
-│   └── deploy.yml           # Pipeline CI/CD (GitHub Actions)
-├── src/main/java/br/ufpb/dsc/mercado/
-│   ├── config/              # Configurações (Security, GlobalModelAttributes, etc.)
-│   ├── controller/          # Controllers HTTP + HTMX
-│   ├── domain/              # Entidades JPA
-│   ├── dto/                 # Data Transfer Objects (Records)
-│   ├── exception/           # Exceções de domínio
-│   ├── repository/          # Interfaces Spring Data JPA
-│   └── service/             # Lógica de negócio
-├── src/main/resources/
-│   ├── db/migration/        # Scripts Flyway (V1__, V2__, ...)
-│   └── templates/           # Templates Thymeleaf
-├── docker/                  # Dockerfiles + docker-compose
-├── docs/                    # Documentação técnica
-├── CLAUDE.md                # Memória para Claude Code
-└── pom.xml
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=<senha-admin>
 ```
 
----
+Depois do primeiro push, confirme se o pacote no GHCR esta publico para que o servidor consiga baixar a imagem.
 
-## Para Alunos: Adaptando o Boilerplate
-
-1. **Renomear** a entidade `Produto` para sua entidade principal
-2. **Criar migration** Flyway com a nova estrutura da tabela (`src/main/resources/db/migration/V2__...sql`)
-3. **Atualizar** Repository, Service, Controller e templates seguindo os mesmos padrões
-4. **Manter** a estrutura de pacotes e convenções (ver `docs/CONVENTIONS.md`)
-5. **Nunca editar** migrations já aplicadas — sempre criar uma nova (`V3__`, `V4__`, ...)
-
-> Dúvidas? Consulte a documentação em `docs/` ou o professor.
+O portal da disciplina verifica `GET /ping`. Essa rota e publica e retorna JSON com `status: "ok"` e `service: "eq13"`.
