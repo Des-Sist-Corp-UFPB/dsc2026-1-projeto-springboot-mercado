@@ -30,6 +30,8 @@ import java.time.Instant;
 @Table(name = "produto")
 public class ProdutoFloral {
 
+    public static final int ESTOQUE_MINIMO_PADRAO = 5;
+
     /**
      * Identificador único do produto.
      *
@@ -82,6 +84,12 @@ public class ProdutoFloral {
     @Column(name = "preco", nullable = false, precision = 10, scale = 2)
     private BigDecimal preco;
 
+    @NotNull(message = "O preço de custo é obrigatório")
+    @DecimalMin(value = "0.00", message = "O preço de custo não pode ser negativo")
+    @Digits(integer = 8, fraction = 2, message = "Preço de custo deve ter no máximo 8 dígitos inteiros e 2 decimais")
+    @Column(name = "preco_custo", nullable = false, precision = 10, scale = 2)
+    private BigDecimal precoCusto = BigDecimal.ZERO;
+
     @NotNull(message = "A categoria e obrigatoria")
     @Enumerated(EnumType.STRING)
     @Column(name = "categoria", nullable = false, length = 30)
@@ -96,6 +104,18 @@ public class ProdutoFloral {
     @Max(value = 9999, message = "A quantidade em estoque deve ser menor que 10000")
     @Column(name = "quantidade_estoque", nullable = false)
     private Integer quantidadeEstoque = 0;
+
+    @NotNull(message = "A quantidade vendida é obrigatória")
+    @Min(value = 0, message = "A quantidade vendida não pode ser negativa")
+    @Max(value = 999999, message = "A quantidade vendida deve ser menor que 1000000")
+    @Column(name = "quantidade_vendida", nullable = false)
+    private Integer quantidadeVendida = 0;
+
+    @NotNull(message = "A quantidade vendida do mês anterior é obrigatória")
+    @Min(value = 0, message = "A quantidade vendida do mês anterior não pode ser negativa")
+    @Max(value = 999999, message = "A quantidade vendida do mês anterior deve ser menor que 1000000")
+    @Column(name = "quantidade_vendida_mes_anterior", nullable = false)
+    private Integer quantidadeVendidaMesAnterior = 0;
 
     /**
      * Data e hora de criação do registro.
@@ -150,6 +170,15 @@ public class ProdutoFloral {
         if (this.quantidadeEstoque == null) {
             this.quantidadeEstoque = 0;
         }
+        if (this.precoCusto == null) {
+            this.precoCusto = BigDecimal.ZERO;
+        }
+        if (this.quantidadeVendida == null) {
+            this.quantidadeVendida = 0;
+        }
+        if (this.quantidadeVendidaMesAnterior == null) {
+            this.quantidadeVendidaMesAnterior = 0;
+        }
     }
 
     // =========================================================================
@@ -171,17 +200,20 @@ public class ProdutoFloral {
      * @param preco     preço do produto
      */
     public ProdutoFloral(String nome, String descricao, BigDecimal preco) {
-        this(nome, descricao, preco, CategoriaProdutoFloral.FLOR_CORTE, null, 0);
+        this(nome, descricao, preco, BigDecimal.ZERO, CategoriaProdutoFloral.FLOR_CORTE, null, 0, 0, 0);
     }
 
-    public ProdutoFloral(String nome, String descricao, BigDecimal preco, CategoriaProdutoFloral categoria,
-                   String cor, Integer quantidadeEstoque) {
+    public ProdutoFloral(String nome, String descricao, BigDecimal preco, BigDecimal precoCusto, CategoriaProdutoFloral categoria,
+                   String cor, Integer quantidadeEstoque, Integer quantidadeVendida, Integer quantidadeVendidaMesAnterior) {
         this.nome = nome;
         this.descricao = descricao;
         this.preco = preco;
+        this.precoCusto = precoCusto;
         this.categoria = categoria;
         this.cor = cor;
         this.quantidadeEstoque = quantidadeEstoque;
+        this.quantidadeVendida = quantidadeVendida;
+        this.quantidadeVendidaMesAnterior = quantidadeVendidaMesAnterior;
     }
 
     // =========================================================================
@@ -220,6 +252,14 @@ public class ProdutoFloral {
         this.preco = preco;
     }
 
+    public BigDecimal getPrecoCusto() {
+        return precoCusto;
+    }
+
+    public void setPrecoCusto(BigDecimal precoCusto) {
+        this.precoCusto = precoCusto;
+    }
+
     public CategoriaProdutoFloral getCategoria() {
         return categoria;
     }
@@ -244,8 +284,49 @@ public class ProdutoFloral {
         this.quantidadeEstoque = quantidadeEstoque;
     }
 
+    public Integer getQuantidadeVendida() {
+        return quantidadeVendida;
+    }
+
+    public void setQuantidadeVendida(Integer quantidadeVendida) {
+        this.quantidadeVendida = quantidadeVendida;
+    }
+
+    public Integer getQuantidadeVendidaMesAnterior() {
+        return quantidadeVendidaMesAnterior;
+    }
+
+    public void setQuantidadeVendidaMesAnterior(Integer quantidadeVendidaMesAnterior) {
+        this.quantidadeVendidaMesAnterior = quantidadeVendidaMesAnterior;
+    }
+
     public boolean isDisponivel() {
         return quantidadeEstoque != null && quantidadeEstoque > 0;
+    }
+
+    public int getEstoqueMinimo() {
+        return ESTOQUE_MINIMO_PADRAO;
+    }
+
+    public boolean isEstoqueCritico() {
+        int estoque = quantidadeEstoque == null ? 0 : quantidadeEstoque;
+        return estoque <= ESTOQUE_MINIMO_PADRAO;
+    }
+
+    public boolean isEstoqueAtencao() {
+        int estoque = quantidadeEstoque == null ? 0 : quantidadeEstoque;
+        int limiteAtencao = (int) Math.ceil(ESTOQUE_MINIMO_PADRAO * 1.2);
+        return estoque > ESTOQUE_MINIMO_PADRAO && estoque <= limiteAtencao;
+    }
+
+    public String getStatusEstoqueDescricao() {
+        if (isEstoqueCritico()) {
+            return "Critico";
+        }
+        if (isEstoqueAtencao()) {
+            return "Atencao";
+        }
+        return "Normal";
     }
 
     public Instant getCriadoEm() {
@@ -267,6 +348,9 @@ public class ProdutoFloral {
     @Override
     public String toString() {
         return "ProdutoFloral{id=" + id + ", nome='" + nome + "', categoria=" + categoria
-                + ", preco=" + preco + ", quantidadeEstoque=" + quantidadeEstoque + "}";
+                + ", preco=" + preco + ", precoCusto=" + precoCusto
+                + ", quantidadeEstoque=" + quantidadeEstoque
+                + ", quantidadeVendida=" + quantidadeVendida
+                + ", quantidadeVendidaMesAnterior=" + quantidadeVendidaMesAnterior + "}";
     }
 }

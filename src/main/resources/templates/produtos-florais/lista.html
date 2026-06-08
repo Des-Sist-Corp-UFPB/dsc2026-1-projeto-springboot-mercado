@@ -45,14 +45,19 @@
                             </svg>
                         </span>
                         <input type="search"
-                               name="busca"
+                               id="filtroNomeProduto"
                                class="form-control"
                                placeholder="Buscar por nome ou cor..."
-                               th:value="${busca}"
-                               hx-get="/produtos-florais/fragmento-tabela"
-                               hx-trigger="keyup changed delay:400ms, search"
-                               hx-target="#tabela-container"
-                               hx-swap="innerHTML"/>
+                               th:value="${busca}"/>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="catalogo-filtros justify-content-md-end mt-2 mt-md-0">
+                        <button type="button" class="catalogo-filtro-pill ativo" data-categoria="TODOS">Todos</button>
+                        <button type="button" class="catalogo-filtro-pill"
+                                th:each="categoria : ${categorias}"
+                                th:data-categoria="${categoria.name()}"
+                                th:text="${categoria.descricao}">Categoria</button>
                     </div>
                 </div>
             </div>

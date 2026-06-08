@@ -1,14 +1,20 @@
 package br.ufpb.dsc.floricultura.service;
 
+import br.ufpb.dsc.floricultura.domain.MovimentacaoEstoque;
+import br.ufpb.dsc.floricultura.domain.TipoMovimentacaoEstoque;
 import br.ufpb.dsc.floricultura.domain.ProdutoFloral;
 import br.ufpb.dsc.floricultura.dto.ProdutoFloralForm;
+import br.ufpb.dsc.floricultura.dto.SaidaEstoqueForm;
 import br.ufpb.dsc.floricultura.exception.ProdutoFloralNaoEncontradoException;
+import br.ufpb.dsc.floricultura.repository.MovimentacaoEstoqueRepository;
 import br.ufpb.dsc.floricultura.repository.ProdutoFloralRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+
+import java.util.List;
 
 /**
  * Serviço de negócio para operações relacionadas a {@link ProdutoFloral}.
@@ -40,6 +46,7 @@ public class ProdutoFloralService {
 
     // Injeção de dependência via construtor — prática recomendada pelo Spring e mais testável
     private final ProdutoFloralRepository produtoFloralRepository;
+    private final MovimentacaoEstoqueRepository movimentacaoEstoqueRepository;
 
     /**
      * Construtor com injeção de dependência.
@@ -50,8 +57,10 @@ public class ProdutoFloralService {
      *
      * @param produtoFloralRepository repositório JPA de produtos
      */
-    public ProdutoFloralService(ProdutoFloralRepository produtoFloralRepository) {
+    public ProdutoFloralService(ProdutoFloralRepository produtoFloralRepository,
+                                MovimentacaoEstoqueRepository movimentacaoEstoqueRepository) {
         this.produtoFloralRepository = produtoFloralRepository;
+        this.movimentacaoEstoqueRepository = movimentacaoEstoqueRepository;
     }
 
     /**
@@ -65,6 +74,15 @@ public class ProdutoFloralService {
      */
     public Page<ProdutoFloral> listar(Pageable pageable) {
         return produtoFloralRepository.findAll(pageable);
+    }
+
+    /**
+     * Lista todos os produtos sem paginação.
+     *
+     * <p>Usado por painéis/relatórios que precisam consolidar métricas globais.
+     */
+    public List<ProdutoFloral> listarTodos() {
+        return produtoFloralRepository.findAll();
     }
 
     /**
@@ -98,6 +116,11 @@ public class ProdutoFloralService {
                 .orElseThrow(() -> new ProdutoFloralNaoEncontradoException(id));
     }
 
+    public List<MovimentacaoEstoque> listarMovimentacoes(Long produtoId) {
+        ProdutoFloral produtoFloral = buscarPorId(produtoId);
+        return movimentacaoEstoqueRepository.findByProdutoOrderByDataMovimentacaoDescIdDesc(produtoFloral);
+    }
+
     /**
      * Cria um novo produto a partir dos dados do formulário.
      *
@@ -113,9 +136,12 @@ public class ProdutoFloralService {
                 form.nome().trim(),
                 normalizarTexto(form.descricao()),
                 form.preco(),
+            form.precoCusto(),
                 form.categoria(),
                 normalizarTexto(form.cor()),
-                form.quantidadeEstoque()
+            form.quantidadeEstoque(),
+            form.quantidadeVendida(),
+            form.quantidadeVendidaMesAnterior()
         );
         // O método save() do JpaRepository faz o INSERT e retorna a entidade com o ID gerado
         return produtoFloralRepository.save(produtoFloral);
@@ -142,9 +168,12 @@ public class ProdutoFloralService {
         produtoFloral.setNome(form.nome().trim());
         produtoFloral.setDescricao(normalizarTexto(form.descricao()));
         produtoFloral.setPreco(form.preco());
+        produtoFloral.setPrecoCusto(form.precoCusto());
         produtoFloral.setCategoria(form.categoria());
         produtoFloral.setCor(normalizarTexto(form.cor()));
         produtoFloral.setQuantidadeEstoque(form.quantidadeEstoque());
+        produtoFloral.setQuantidadeVendida(form.quantidadeVendida());
+        produtoFloral.setQuantidadeVendidaMesAnterior(form.quantidadeVendidaMesAnterior());
         // Não precisa chamar save() explicitamente — o JPA (dirty checking) detecta a mudança
         // e executa o UPDATE automaticamente ao final da transação
         return produtoFloralRepository.save(produtoFloral);
@@ -170,5 +199,31 @@ public class ProdutoFloralService {
             throw new ProdutoFloralNaoEncontradoException(id);
         }
         produtoFloralRepository.deleteById(id);
+    }
+
+    @Transactional
+    public void registrarSaida(SaidaEstoqueForm form) {
+        ProdutoFloral produtoFloral = buscarPorId(form.produtoId());
+        int estoqueAtual = produtoFloral.getQuantidadeEstoque() == null ? 0 : produtoFloral.getQuantidadeEstoque();
+
+        if (form.quantidade() == null || form.quantidade() <= 0) {
+            throw new IllegalArgumentException("A quantidade de saida deve ser maior que zero.");
+        }
+        if (form.quantidade() > estoqueAtual) {
+            throw new IllegalArgumentException("Quantidade informada maior que o estoque disponivel.");
+        }
+
+        produtoFloral.setQuantidadeEstoque(estoqueAtual - form.quantidade());
+        produtoFloralRepository.save(produtoFloral);
+
+        MovimentacaoEstoque movimentacaoEstoque = new MovimentacaoEstoque();
+        movimentacaoEstoque.setProduto(produtoFloral);
+        movimentacaoEstoque.setTipo(TipoMovimentacaoEstoque.SAIDA);
+        movimentacaoEstoque.setQuantidade(form.quantidade());
+        movimentacaoEstoque.setMotivo(form.motivo());
+        movimentacaoEstoque.setDataMovimentacao(form.dataSaida());
+        movimentacaoEstoque.setObservacoes(normalizarTexto(form.observacoes()));
+
+        movimentacaoEstoqueRepository.save(movimentacaoEstoque);
     }
 }

@@ -97,7 +97,7 @@ class ProdutoFloralControllerTest {
         // Cria um produto de teste para os cenários que precisam de dado existente
         produtoFloralCadastrado = produtoFloralRepository.save(
                 new ProdutoFloral("Rosa Vermelha", "Flor de corte para buques",
-                        new BigDecimal("12.90"), CategoriaProdutoFloral.FLOR_CORTE, "Vermelha", 24)
+                new BigDecimal("12.90"), new BigDecimal("7.20"), CategoriaProdutoFloral.FLOR_CORTE, "Vermelha", 24, 40, 32)
         );
     }
 
@@ -160,9 +160,12 @@ class ProdutoFloralControllerTest {
                         .param("nome", "Orquidea Phalaenopsis")
                         .param("descricao", "Orquidea em vaso")
                         .param("preco", "89.90")
+                        .param("precoCusto", "52.30")
                         .param("categoria", "PLANTA")
                         .param("cor", "Branca")
-                        .param("quantidadeEstoque", "8"))
+                        .param("quantidadeEstoque", "8")
+                        .param("quantidadeVendida", "12")
+                        .param("quantidadeVendidaMesAnterior", "9"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("produtos-florais/fragments/linha :: linha"))
                 .andExpect(model().attributeExists("produtoFloral"))
@@ -179,8 +182,11 @@ class ProdutoFloralControllerTest {
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("nome", "") // Nome vazio — inválido!
                         .param("preco", "-1.00") // Preço negativo — inválido!
+                        .param("precoCusto", "-2.00")
                         .param("categoria", "FLOR_CORTE")
-                        .param("quantidadeEstoque", "-1"))
+                        .param("quantidadeEstoque", "-1")
+                        .param("quantidadeVendida", "-4")
+                        .param("quantidadeVendidaMesAnterior", "-8"))
                 .andExpect(status().isOk())
                 // Retorna o formulário com erros em vez de criar o produto
                 .andExpect(view().name("produtos-florais/fragments/form :: modal"))

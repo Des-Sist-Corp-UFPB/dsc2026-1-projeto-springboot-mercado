@@ -73,11 +73,11 @@ class ProdutoFloralServiceTest {
     @BeforeEach
     void setUp() {
         produtoFloralExistente = new ProdutoFloral("Rosa Vermelha", "Flor de corte para buques",
-                new BigDecimal("12.90"), CategoriaProdutoFloral.FLOR_CORTE, "Vermelha", 24);
+            new BigDecimal("12.90"), new BigDecimal("7.20"), CategoriaProdutoFloral.FLOR_CORTE, "Vermelha", 24, 40, 32);
         produtoFloralExistente.setId(1L);
 
         formValido = new ProdutoFloralForm("Orquidea Phalaenopsis", "Orquidea em vaso",
-                new BigDecimal("89.90"), CategoriaProdutoFloral.PLANTA, "Branca", 8);
+            new BigDecimal("89.90"), new BigDecimal("52.30"), CategoriaProdutoFloral.PLANTA, "Branca", 8, 12, 9);
     }
 
     // =========================================================================
@@ -127,7 +127,8 @@ class ProdutoFloralServiceTest {
         // GIVEN
         // Simula o save() retornando um produto com ID gerado pelo banco
         ProdutoFloral produtoFloralSalvo = new ProdutoFloral(formValido.nome(), formValido.descricao(), formValido.preco(),
-                formValido.categoria(), formValido.cor(), formValido.quantidadeEstoque());
+            formValido.precoCusto(), formValido.categoria(), formValido.cor(), formValido.quantidadeEstoque(),
+            formValido.quantidadeVendida(), formValido.quantidadeVendidaMesAnterior());
         produtoFloralSalvo.setId(2L);
         when(produtoFloralRepository.save(any(ProdutoFloral.class))).thenReturn(produtoFloralSalvo);
 
@@ -139,9 +140,12 @@ class ProdutoFloralServiceTest {
         assertThat(resultado.getId()).isEqualTo(2L);
         assertThat(resultado.getNome()).isEqualTo("Orquidea Phalaenopsis");
         assertThat(resultado.getPreco()).isEqualByComparingTo("89.90");
+        assertThat(resultado.getPrecoCusto()).isEqualByComparingTo("52.30");
         assertThat(resultado.getCategoria()).isEqualTo(CategoriaProdutoFloral.PLANTA);
         assertThat(resultado.getCor()).isEqualTo("Branca");
         assertThat(resultado.getQuantidadeEstoque()).isEqualTo(8);
+        assertThat(resultado.getQuantidadeVendida()).isEqualTo(12);
+        assertThat(resultado.getQuantidadeVendidaMesAnterior()).isEqualTo(9);
 
         // Verifica que save() foi chamado com qualquer ProdutoFloral (não importa qual instância)
         verify(produtoFloralRepository, times(1)).save(any(ProdutoFloral.class));
@@ -159,7 +163,7 @@ class ProdutoFloralServiceTest {
         when(produtoFloralRepository.save(any(ProdutoFloral.class))).thenReturn(produtoFloralExistente);
 
         ProdutoFloralForm formAtualizado = new ProdutoFloralForm("Buque Primavera", "Arranjo com flores do campo",
-                new BigDecimal("59.90"), CategoriaProdutoFloral.ARRANJO, "Colorido", 5);
+            new BigDecimal("59.90"), new BigDecimal("34.90"), CategoriaProdutoFloral.ARRANJO, "Colorido", 5, 26, 18);
 
         // WHEN
         ProdutoFloral resultado = produtoFloralService.atualizar(1L, formAtualizado);
@@ -167,8 +171,11 @@ class ProdutoFloralServiceTest {
         // THEN
         assertThat(resultado.getNome()).isEqualTo("Buque Primavera");
         assertThat(resultado.getPreco()).isEqualByComparingTo("59.90");
+        assertThat(resultado.getPrecoCusto()).isEqualByComparingTo("34.90");
         assertThat(resultado.getCategoria()).isEqualTo(CategoriaProdutoFloral.ARRANJO);
         assertThat(resultado.getQuantidadeEstoque()).isEqualTo(5);
+        assertThat(resultado.getQuantidadeVendida()).isEqualTo(26);
+        assertThat(resultado.getQuantidadeVendidaMesAnterior()).isEqualTo(18);
 
         verify(produtoFloralRepository).findById(1L);
         verify(produtoFloralRepository).save(any(ProdutoFloral.class));

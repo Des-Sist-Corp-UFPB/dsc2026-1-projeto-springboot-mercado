@@ -62,6 +62,11 @@ public record ProdutoFloralForm(
         @Digits(integer = 8, fraction = 2, message = "Preço deve ter no máximo 8 dígitos inteiros e 2 decimais")
         BigDecimal preco,
 
+        @NotNull(message = "O preço de custo é obrigatório")
+        @DecimalMin(value = "0.00", message = "O preço de custo não pode ser negativo")
+        @Digits(integer = 8, fraction = 2, message = "Preço de custo deve ter no máximo 8 dígitos inteiros e 2 decimais")
+        BigDecimal precoCusto,
+
         @NotNull(message = "A categoria é obrigatória")
         CategoriaProdutoFloral categoria,
 
@@ -71,7 +76,17 @@ public record ProdutoFloralForm(
         @NotNull(message = "A quantidade em estoque é obrigatória")
         @Min(value = 0, message = "A quantidade em estoque não pode ser negativa")
         @Max(value = 9999, message = "A quantidade em estoque deve ser menor que 10000")
-        Integer quantidadeEstoque
+        Integer quantidadeEstoque,
+
+        @NotNull(message = "A quantidade vendida é obrigatória")
+        @Min(value = 0, message = "A quantidade vendida não pode ser negativa")
+        @Max(value = 999999, message = "A quantidade vendida deve ser menor que 1000000")
+        Integer quantidadeVendida,
+
+        @NotNull(message = "A quantidade vendida do mês anterior é obrigatória")
+        @Min(value = 0, message = "A quantidade vendida do mês anterior não pode ser negativa")
+        @Max(value = 999999, message = "A quantidade vendida do mês anterior deve ser menor que 1000000")
+        Integer quantidadeVendidaMesAnterior
 
 ) {
 }

@@ -28,50 +28,89 @@
                             </ul>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="nome" class="form-label">Nome <span style="color:#C9897A;">*</span></label>
-                            <input type="text" th:field="*{nome}" class="form-control" th:classappend="${#fields.hasErrors('nome')} ? 'is-invalid'" placeholder="Ex.: Rosa vermelha, Orquídea branca..." maxlength="120" required/>
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
-                            <div class="form-text" style="font-size:0.75rem;">Entre 2 e 120 caracteres.</div>
-                        </div>
+                        <fieldset class="form-fieldset mb-3">
+                            <legend>Informacoes Basicas</legend>
 
-                        <div class="mb-3">
-                            <label for="descricao" class="form-label">Descrição</label>
-                            <textarea th:field="*{descricao}" class="form-control" th:classappend="${#fields.hasErrors('descricao')} ? 'is-invalid'" rows="3" placeholder="Descrição opcional do item..." maxlength="2000"></textarea>
-                            <div class="invalid-feedback" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="categoria" class="form-label">Categoria <span style="color:#C9897A;">*</span></label>
-                                <select th:field="*{categoria}" class="form-select" th:classappend="${#fields.hasErrors('categoria')} ? 'is-invalid'" required>
-                                    <option th:each="categoria : ${categorias}" th:value="${categoria}" th:text="${categoria.descricao}">Flor de corte</option>
-                                </select>
-                                <div class="invalid-feedback" th:if="${#fields.hasErrors('categoria')}" th:errors="*{categoria}"></div>
+                            <div class="mb-3">
+                                <label for="nome" class="form-label">Nome <span style="color:#C9897A;">*</span></label>
+                                <input type="text" th:field="*{nome}" class="form-control" th:classappend="${#fields.hasErrors('nome')} ? 'is-invalid'" placeholder="Ex.: Rosa vermelha, Orquidea branca..." maxlength="120" required/>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></div>
+                                <div class="form-text" style="font-size:0.75rem;">Entre 2 e 120 caracteres.</div>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="cor" class="form-label">Cor predominante</label>
-                                <input type="text" th:field="*{cor}" class="form-control" th:classappend="${#fields.hasErrors('cor')} ? 'is-invalid'" placeholder="Ex.: Vermelho, Rosa, Branco..." maxlength="60"/>
-                                <div class="invalid-feedback" th:if="${#fields.hasErrors('cor')}" th:errors="*{cor}"></div>
-                            </div>
-                        </div>
 
-                        <div class="row">
+                            <div class="mb-3">
+                                <label for="descricao" class="form-label">Descricao</label>
+                                <textarea th:field="*{descricao}" class="form-control" th:classappend="${#fields.hasErrors('descricao')} ? 'is-invalid'" rows="3" placeholder="Descricao opcional do item..." maxlength="2000"></textarea>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="categoria" class="form-label">Categoria <span style="color:#C9897A;">*</span></label>
+                                    <select th:field="*{categoria}" class="form-select" th:classappend="${#fields.hasErrors('categoria')} ? 'is-invalid'" required>
+                                        <option th:each="categoria : ${categorias}" th:value="${categoria}" th:text="${categoria.descricao}">Flor de corte</option>
+                                    </select>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('categoria')}" th:errors="*{categoria}"></div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="cor" class="form-label">Cor predominante</label>
+                                    <input type="text" th:field="*{cor}" class="form-control" th:classappend="${#fields.hasErrors('cor')} ? 'is-invalid'" placeholder="Ex.: Vermelho, Rosa, Branco..." maxlength="60"/>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('cor')}" th:errors="*{cor}"></div>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="form-fieldset mb-3">
+                            <legend>Precos</legend>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="preco" class="form-label">Preco de venda (R$) <span style="color:#C9897A;">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R$</span>
+                                        <input type="number" th:field="*{preco}" class="form-control" th:classappend="${#fields.hasErrors('preco')} ? 'is-invalid'" placeholder="0,00" step="0.01" min="0" required/>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('preco')}" th:errors="*{preco}"></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="precoCusto" class="form-label">Custo unitario (R$) <span style="color:#C9897A;">*</span></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">R$</span>
+                                        <input type="number" th:field="*{precoCusto}" class="form-control" th:classappend="${#fields.hasErrors('precoCusto')} ? 'is-invalid'" placeholder="0,00" step="0.01" min="0" required/>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('precoCusto')}" th:errors="*{precoCusto}"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="form-fieldset">
+                            <legend>Estoque</legend>
+
+                            <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label for="quantidadeEstoque" class="form-label">Estoque <span style="color:#C9897A;">*</span></label>
                                 <input type="number" th:field="*{quantidadeEstoque}" class="form-control" th:classappend="${#fields.hasErrors('quantidadeEstoque')} ? 'is-invalid'" min="0" max="9999" step="1" required/>
                                 <div class="invalid-feedback" th:if="${#fields.hasErrors('quantidadeEstoque')}" th:errors="*{quantidadeEstoque}"></div>
                                 <div class="form-text" style="font-size:0.75rem;">0 = indisponível.</div>
                             </div>
+                        </div>
+
+                        <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label for="preco" class="form-label">Preço (R$) <span style="color:#C9897A;">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text">R$</span>
-                                    <input type="number" th:field="*{preco}" class="form-control" th:classappend="${#fields.hasErrors('preco')} ? 'is-invalid'" placeholder="0,00" step="0.01" min="0" required/>
-                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('preco')}" th:errors="*{preco}"></div>
-                                </div>
+                                <label for="quantidadeVendida" class="form-label">Vendas no mes atual <span style="color:#C9897A;">*</span></label>
+                                <input type="number" th:field="*{quantidadeVendida}" class="form-control" th:classappend="${#fields.hasErrors('quantidadeVendida')} ? 'is-invalid'" min="0" max="999999" step="1" required/>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('quantidadeVendida')}" th:errors="*{quantidadeVendida}"></div>
                             </div>
                         </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="quantidadeVendidaMesAnterior" class="form-label">Vendas no mes anterior <span style="color:#C9897A;">*</span></label>
+                                <input type="number" th:field="*{quantidadeVendidaMesAnterior}" class="form-control" th:classappend="${#fields.hasErrors('quantidadeVendidaMesAnterior')} ? 'is-invalid'" min="0" max="999999" step="1" required/>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('quantidadeVendidaMesAnterior')}" th:errors="*{quantidadeVendidaMesAnterior}"></div>
+                            </div>
+                        </div>
+                        </fieldset>
 
                         <div th:if="${produtoFloral != null}" class="alert" style="background:rgba(245,236,215,0.4); border:1px solid rgba(107,140,90,0.18); border-radius:0.65rem; font-size:0.8rem; padding:0.65rem 1rem;">
                             <div class="row">

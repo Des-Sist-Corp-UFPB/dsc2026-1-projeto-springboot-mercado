@@ -85,6 +85,8 @@ public class ProdutoFloralController {
         model.addAttribute("produtosFlorais", produtosFlorais);
         model.addAttribute("busca", busca);
         model.addAttribute("paginaAtual", pagina);
+        model.addAttribute("categorias", CategoriaProdutoFloral.values());
+        model.addAttribute("titulo", "Catalogo de Produtos");
 
         // Se for requisição HTMX, retorna apenas o fragmento da tabela (mais eficiente)
         // O HTMX substitui apenas o elemento alvo, sem recarregar toda a página
@@ -117,9 +119,19 @@ public class ProdutoFloralController {
         model.addAttribute("produtosFlorais", produtosFlorais);
         model.addAttribute("busca", busca);
         model.addAttribute("paginaAtual", pagina);
+        model.addAttribute("categorias", CategoriaProdutoFloral.values());
 
         // Sempre retorna apenas o fragmento (este endpoint é exclusivo do HTMX)
         return "produtos-florais/fragments/tabela :: tabela";
+    }
+
+    @GetMapping("/{id}")
+    public String detalhe(@PathVariable Long id, Model model) {
+        ProdutoFloral produtoFloral = produtoFloralService.buscarPorId(id);
+        model.addAttribute("produtoFloral", produtoFloral);
+        model.addAttribute("movimentacoes", produtoFloralService.listarMovimentacoes(id));
+        model.addAttribute("titulo", "Detalhe do Produto");
+        return "produtos-florais/detalhe";
     }
 
     // =========================================================================
@@ -140,7 +152,7 @@ public class ProdutoFloralController {
     @GetMapping("/novo")
     public String novoForm(Model model) {
         // Passa um form vazio para o Thymeleaf vincular com th:object
-        model.addAttribute("form", new ProdutoFloralForm(null, null, null, CategoriaProdutoFloral.FLOR_CORTE, null, 0));
+        model.addAttribute("form", new ProdutoFloralForm(null, null, null, null, CategoriaProdutoFloral.FLOR_CORTE, null, 0, 0, 0));
         model.addAttribute("produtoFloral", null); // sem produto = modo criação
         adicionarOpcoesFormulario(model);
         return "produtos-florais/fragments/form :: modal";
@@ -162,8 +174,16 @@ public class ProdutoFloralController {
     public String editarForm(@PathVariable Long id, Model model) {
         ProdutoFloral produtoFloral = produtoFloralService.buscarPorId(id);
         // Converte entidade para form (preenche os campos do formulário)
-        ProdutoFloralForm form = new ProdutoFloralForm(produtoFloral.getNome(), produtoFloral.getDescricao(), produtoFloral.getPreco(),
-                produtoFloral.getCategoria(), produtoFloral.getCor(), produtoFloral.getQuantidadeEstoque());
+        ProdutoFloralForm form = new ProdutoFloralForm(
+            produtoFloral.getNome(),
+            produtoFloral.getDescricao(),
+            produtoFloral.getPreco(),
+            produtoFloral.getPrecoCusto(),
+            produtoFloral.getCategoria(),
+            produtoFloral.getCor(),
+            produtoFloral.getQuantidadeEstoque(),
+            produtoFloral.getQuantidadeVendida(),
+            produtoFloral.getQuantidadeVendidaMesAnterior());
         model.addAttribute("form", form);
         model.addAttribute("produtoFloral", produtoFloral); // com produto = modo edição
         adicionarOpcoesFormulario(model);
