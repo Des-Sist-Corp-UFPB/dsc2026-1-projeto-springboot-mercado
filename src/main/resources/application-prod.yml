@@ -1,10 +1,10 @@
 spring:
   datasource:
-    # Em produção, as credenciais vêm de variáveis de ambiente — NUNCA hardcode!
-    # Configure no sistema operacional, Docker, Kubernetes secrets, etc.
-    url: ${DATABASE_URL}
-    username: ${DATABASE_USERNAME}
-    password: ${DATABASE_PASSWORD}
+    # Em producao, as credenciais vem de variaveis de ambiente.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/eq12}
+    username: ${SPRING_DATASOURCE_USERNAME:eq12}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME:org.postgresql.Driver}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -15,4 +15,4 @@ spring:
 logging:
   level:
     root: WARN
-    br.ufpb.dsc.mercado: INFO
+    br.ufpb.dsc.floricultura: INFO

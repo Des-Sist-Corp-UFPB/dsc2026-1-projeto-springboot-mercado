@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::main})}">
+<head>
+    <title>Saida de Estoque</title>
+</head>
+<body>
+<main>
+    <div class="page-header-stack mb-3">
+        <h2 class="page-title">Registrar Saida de Estoque</h2>
+        <p class="page-subtitle">Registre vendas, perdas e ajustes com validacao imediata.</p>
+    </div>
+
+    <div class="fl-card">
+        <div class="fl-card-header">
+            <h3>Formulario de Saida</h3>
+        </div>
+
+        <form th:action="@{/estoque/saida}" th:object="${formSaida}" method="post" class="p-3" id="formSaidaEstoque">
+            <div class="alert alert-danger py-2" th:if="${#fields.hasAnyErrors()}">
+                <ul class="mb-0 ps-3">
+                    <li th:each="err : ${#fields.allErrors()}" th:text="${err}"></li>
+                </ul>
+            </div>
+
+            <fieldset class="form-fieldset">
+                <legend>Produto e quantidade</legend>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="produtoId">Produto</label>
+                        <select id="produtoId" th:field="*{produtoId}" class="form-select" required>
+                            <option value="">Selecione um produto</option>
+                            <option th:each="produto : ${produtos}"
+                                    th:value="${produto.id}"
+                                    th:text="${produto.nome + ' (' + produto.categoria.descricao + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="quantidade">Quantidade</label>
+                        <input id="quantidade" type="number" th:field="*{quantidade}" class="form-control" min="1" required/>
+                        <div class="form-text" id="quantidadeHint">Informe a quantidade de saida.</div>
+                    </div>
+                </div>
+
+                <div class="estoque-meta mt-3" id="produtoMeta" hidden>
+                    <div><strong>Estoque atual:</strong> <span id="metaEstoque">-</span></div>
+                    <div><strong>Preco de custo:</strong> R$ <span id="metaCusto">0,00</span></div>
+                    <div><strong>Preco de venda:</strong> R$ <span id="metaVenda">0,00</span></div>
+                    <div><strong>Categoria:</strong> <span id="metaCategoria">-</span></div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-fieldset mt-3">
+                <legend>Detalhes da saida</legend>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="motivo">Motivo da Saida</label>
+                        <select id="motivo" th:field="*{motivo}" class="form-select" required>
+                            <option value="">Selecione</option>
+                            <option th:each="motivoItem : ${motivosSaida}"
+                                    th:value="${motivoItem}"
+                                    th:text="${motivoItem.descricao}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="dataSaida">Data da Saida</label>
+                        <input id="dataSaida" type="date" th:field="*{dataSaida}" class="form-control" required/>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label" for="observacoes">Observacoes</label>
+                        <textarea id="observacoes" th:field="*{observacoes}" class="form-control" rows="3" placeholder="Informacoes adicionais (opcional)"></textarea>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a class="btn btn-outline-secondary" th:href="@{/produtos-florais}">Cancelar</a>
+                <button class="btn btn-primary" type="submit">Salvar Saida</button>
+            </div>
+        </form>
+    </div>
+</main>
+</body>
+</html>

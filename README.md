@@ -1,6 +1,8 @@
-# Sistema Mercado — Projeto Base DSC/UFPB
+# Floricultura da Dona Ana — Projeto Spring Boot
 
-Projeto base (boilerplate) para a disciplina **Desenvolvimento de Sistemas Corporativos**.
+Aplicação de floricultura para a disciplina **Desenvolvimento de Sistemas Corporativos**.
+O projeto mantém a arquitetura do boilerplate original e evolui o CRUD de produtos florais para
+gerenciar flores, arranjos, plantas, presentes e acessórios.
 
 **Professor**: Rodrigo Rebouças | **UFPB — Campus IV**
 
@@ -92,10 +94,11 @@ docker -v
 
 ```bash
 git clone <URL-DO-REPOSITÓRIO>
-cd base_projeto
+cd projeto-eq12
 ```
 
 > Substitua `<URL-DO-REPOSITÓRIO>` pela URL fornecida pelo professor.
+> Execute os comandos Docker sempre a partir da raiz do projeto. Neste ambiente, a raiz é `D:\projeto-eq12`.
 
 ---
 
@@ -111,9 +114,16 @@ Um único comando sobe o banco, a aplicação e o Adminer (interface web do banc
 docker compose -f docker/docker-compose.dev.yml up --build
 ```
 
+No PowerShell, se você estiver em outra pasta, entre primeiro na raiz atual do projeto:
+
+```powershell
+cd D:\projeto-eq12
+docker compose -f docker/docker-compose.dev.yml up --build
+```
+
 Aguarde as mensagens de inicialização. Quando aparecer algo como:
 ```
-Started MercadoApplication in X.XXX seconds
+Started FloriculturaApplication in X.XXX seconds
 ```
 ...a aplicação está pronta.
 
@@ -231,7 +241,7 @@ O projeto inclui um pipeline de CI/CD em `.github/workflows/deploy.yml` que:
 - executa análise de segurança (SAST) no código e nas dependências
 - constrói a imagem Docker de produção e faz o deploy no servidor da disciplina
 
-Para ativar o deploy, você precisa configurar **dois secrets** e uma **variável** no seu repositório GitHub.
+Para ativar o deploy, você precisa configurar o secret `SSH_DEPLOY_KEY` no GitHub e o arquivo `.env` no servidor. O secret `NVD_API_KEY` é opcional, mas recomendado para acelerar a análise de vulnerabilidades.
 
 ---
 
@@ -286,11 +296,36 @@ Sem a chave, o download do banco de dados NVD é muito lento (pode levar 20+ min
 
 ---
 
-### Variável — Nome da imagem Docker (`APP_IMAGE`)
+### Configuração de produção da equipe eq12
 
-O pipeline publica a imagem Docker no GitHub Container Registry (GHCR) com o nome do seu repositório. Você não precisa configurar isso manualmente — o workflow usa `${{ github.repository }}` para montar o nome automaticamente.
+O pipeline publica a imagem Docker no GitHub Container Registry (GHCR) com o nome padronizado da equipe:
+
+```text
+ghcr.io/des-sist-corp-ufpb/eq12:latest
+```
 
 Mas o arquivo `.env` no servidor precisa saber qual imagem usar. O script de deploy atualiza isso automaticamente na primeira execução.
+
+No servidor, o deploy usa o usuário `deploy-eq12` e o diretório `/home/deploy-eq12/eq12`.
+O arquivo `/home/deploy-eq12/eq12/.env` deve conter as credenciais reais do PostgreSQL fornecidas pelo professor:
+
+```env
+SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/eq12
+SPRING_DATASOURCE_USERNAME=eq12
+SPRING_DATASOURCE_PASSWORD=<senha-enviada-pelo-professor>
+SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+```
+
+O `docker-compose.prod.yml` sobe apenas a aplicação e expõe a porta esperada pela disciplina:
+
+```yaml
+ports:
+  - "127.0.0.1:8112:8080"
+```
+
+Após o primeiro push, torne o pacote no GHCR público manualmente, conforme o tutorial da disciplina.
+
+> A chave SSH privada deve ficar apenas no secret `SSH_DEPLOY_KEY`; não salve essa chave em arquivos do projeto.
 
 ---
 
@@ -301,7 +336,7 @@ Após configurar os secrets e fazer um `push` na branch `main`:
 1. No GitHub, clique na aba **Actions**
 2. Você verá o workflow **"Build & Deploy"** em execução
 3. Ele tem 3 etapas: **Testes e SAST → Build e push → Deploy em produção**
-4. Se tudo der certo, a aplicação estará disponível em `https://dsc.rodrigor.com`
+4. Se tudo der certo, a aplicação estará disponível em `https://eq12.dsc.rodrigor.com`
 
 Se alguma etapa falhar, clique nela para ver os logs detalhados.
 
@@ -310,10 +345,10 @@ Se alguma etapa falhar, clique nela para ver os logs detalhados.
 ## Estrutura do Projeto
 
 ```
-base_projeto/
+projeto-eq12/
 ├── .github/workflows/
 │   └── deploy.yml           # Pipeline CI/CD (GitHub Actions)
-├── src/main/java/br/ufpb/dsc/mercado/
+├── src/main/java/br/ufpb/dsc/floricultura/
 │   ├── config/              # Configurações (Security, GlobalModelAttributes, etc.)
 │   ├── controller/          # Controllers HTTP + HTMX
 │   ├── domain/              # Entidades JPA
@@ -332,12 +367,31 @@ base_projeto/
 
 ---
 
-## Para Alunos: Adaptando o Boilerplate
+## Domínio Implementado
 
-1. **Renomear** a entidade `Produto` para sua entidade principal
-2. **Criar migration** Flyway com a nova estrutura da tabela (`src/main/resources/db/migration/V2__...sql`)
-3. **Atualizar** Repository, Service, Controller e templates seguindo os mesmos padrões
-4. **Manter** a estrutura de pacotes e convenções (ver `docs/CONVENTIONS.md`)
-5. **Nunca editar** migrations já aplicadas — sempre criar uma nova (`V3__`, `V4__`, ...)
+O CRUD principal fica em `/produtos-florais` e representa itens de uma floricultura:
+
+- nome, descrição e preço
+- categoria: flor de corte, arranjo, planta, presente ou acessório
+- cor predominante
+- quantidade em estoque
+
+Itens com estoque zero aparecem como indisponíveis na listagem. A autenticação existente foi mantida:
+usuário `admin`, senha `admin123`.
+
+## Arquivos Docker
+
+O comando principal de desenvolvimento usa o arquivo versionado `docker/docker-compose.dev.yml`:
+
+```bash
+docker compose -f docker/docker-compose.dev.yml up --build
+```
+
+Arquivos Docker presentes:
+
+- `docker/Dockerfile.dev`
+- `docker/Dockerfile`
+- `docker/docker-compose.dev.yml`
+- `docker/docker-compose.prod.yml`
 
 > Dúvidas? Consulte a documentação em `docs/` ou o professor.

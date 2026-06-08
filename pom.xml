@@ -7,27 +7,29 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.5</version>
+        <version>3.5.14</version>
         <relativePath/>
     </parent>
 
     <groupId>br.ufpb.dsc</groupId>
-    <artifactId>mercado</artifactId>
+    <artifactId>floricultura</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>jar</packaging>
-    <name>mercado</name>
+    <name>floricultura</name>
     <description>Projeto base DSC - UFPB Campus IV</description>
 
     <properties>
         <java.version>21</java.version>
         <!-- Versões de dependências -->
-        <testcontainers.version>1.20.4</testcontainers.version>
+        <log4j2.version>2.25.4</log4j2.version>
+        <postgresql.version>42.7.11</postgresql.version>
+        <tomcat.version>10.1.55</tomcat.version>
         <webjars-bootstrap.version>5.3.3</webjars-bootstrap.version>
         <webjars-htmx.version>2.0.4</webjars-htmx.version>
         <!-- Versões de plugins SAST/qualidade -->
         <spotbugs-maven-plugin.version>4.8.6.6</spotbugs-maven-plugin.version>
         <findsecbugs-plugin.version>1.13.0</findsecbugs-plugin.version>
-        <dependency-check-maven.version>11.1.1</dependency-check-maven.version>
+        <dependency-check-maven.version>12.2.2</dependency-check-maven.version>
         <versions-maven-plugin.version>2.18.0</versions-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.12</jacoco-maven-plugin.version>
     </properties>
@@ -104,14 +106,6 @@
             <version>${webjars-htmx.version}</version>
         </dependency>
 
-        <!-- === DEV TOOLS (apenas desenvolvimento) === -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-devtools</artifactId>
-            <scope>runtime</scope>
-            <optional>true</optional>
-        </dependency>
-
         <!-- === TESTES === -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -127,13 +121,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <version>${testcontainers.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>postgresql</artifactId>
-            <version>${testcontainers.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

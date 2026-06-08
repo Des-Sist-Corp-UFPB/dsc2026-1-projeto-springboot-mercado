@@ -1,0 +1,72 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: layout(~{::main})}">
+<head>
+    <title>Catálogo da Floricultura</title>
+</head>
+<body>
+<main>
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 style="font-family:'Playfair Display',serif; color:#3D6B4F; font-size:1.6rem; margin-bottom:0.15rem;">🌿 Catálogo de Produtos</h2>
+            <p style="color:rgba(44,26,14,0.5); font-size:0.83rem; margin:0;">Gerencie flores, arranjos, plantas e presentes</p>
+        </div>
+        <button class="btn btn-primary d-flex align-items-center gap-2"
+                hx-get="/produtos-florais/novo"
+                hx-target="#modal-container"
+                hx-swap="innerHTML"
+                hx-indicator="#spinner">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
+            </svg>
+            Novo Item
+            <span id="spinner" class="spinner-border spinner-border-sm htmx-indicator" role="status" aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <div class="fl-card">
+        <div class="fl-card-header">
+            <span style="color:#C9897A; font-size:1rem;">🌸</span>
+            <h2 style="font-size:0.9rem;">Produtos em estoque</h2>
+            <span th:if="${produtosFlorais != null}" style="margin-left:auto; font-size:0.78rem; color:rgba(44,26,14,0.45);">
+                <span th:text="${produtosFlorais.totalElements}">0</span> item(ns)
+            </span>
+        </div>
+
+        <div style="padding: 1rem 1.4rem;">
+            <div class="row mb-3">
+                <div class="col-md-5">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+                            </svg>
+                        </span>
+                        <input type="search"
+                               id="filtroNomeProduto"
+                               class="form-control"
+                               placeholder="Buscar por nome ou cor..."
+                               th:value="${busca}"/>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="catalogo-filtros justify-content-md-end mt-2 mt-md-0">
+                        <button type="button" class="catalogo-filtro-pill ativo" data-categoria="TODOS">Todos</button>
+                        <button type="button" class="catalogo-filtro-pill"
+                                th:each="categoria : ${categorias}"
+                                th:data-categoria="${categoria.name()}"
+                                th:text="${categoria.descricao}">Categoria</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tabela-container">
+                <th:block th:insert="~{produtos-florais/fragments/tabela :: tabela}"></th:block>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
